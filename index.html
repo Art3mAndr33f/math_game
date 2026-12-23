@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Лабиринт в клетку — математика для 1–11 классов</title>
+  <meta name="description" content="Игра-лабиринт: находи листки с задачами, решай их и открывай двери. Задачи для 1–11 классов, от школьной программы до всероссийской олимпиады.">
+  <meta name="theme-color" content="#a9cfb0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23edf3fa'/%3E%3Cpath d='M20 7h-8l-1 9c6-3 10 0 10 4s-6 7-11 3' fill='none' stroke='%23d3222f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/neucha-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="cover" class="cover" hidden>
+    <header class="cover-title">
+      <h1>Лабиринт в&nbsp;клетку</h1>
+      <p>Тетрадь для работ по математике</p>
+    </header>
+
+    <fieldset class="grades">
+      <legend>Класс</legend>
+      <div id="grades"></div>
+    </fieldset>
+
+    <section class="levels" aria-labelledby="levels-title">
+      <h2 id="levels-title">Уровень и этап</h2>
+      <ol id="levels"></ol>
+      <label class="check"><input type="checkbox" id="free"> Открыть все уровни сразу</label>
+    </section>
+
+    <div class="cover-side">
+      <fieldset class="kinds">
+        <legend>Какие задачи</legend>
+        <div id="kinds"></div>
+      </fieldset>
+      <button id="play" class="primary" type="button"></button>
+      <button id="open-bank" class="plain" type="button">Сборник задач</button>
+      <div class="rules">
+        <h2>Как играть</h2>
+        <p>Карандаш рисует лабиринт на ходу. Найди листок, реши задачу — откроется дверь с тем же номером. Собери все листки и дойди до пятёрки. Берегись двоек: они отбирают скрепки, а на скрепки покупают подсказки.</p>
+      </div>
+    </div>
+  </main>
+
+  <main id="stage" class="stage" hidden>
+    <canvas id="maze" role="img" aria-label="Лабиринт. Управление стрелками или касанием."></canvas>
+    <aside class="margin">
+      <div class="margin-head">
+        <button id="leave" class="plain" type="button">К обложке</button>
+        <button id="sound" class="plain" type="button" aria-pressed="true">Звук</button>
+      </div>
+      <h1 id="stage-title"></h1>
+      <p id="stage-sub"></p>
+      <div class="hud">
+        <div class="hud-item"><span>Листки</span><ol id="sheets"></ol></div>
+        <div class="hud-item"><span>Скрепки</span><b id="clips">0</b></div>
+        <button id="eraser" class="plain" type="button" aria-pressed="false">Ластик: <b id="eraser-count">0</b></button>
+      </div>
+      <p id="say" class="say" role="status"></p>
+      <p class="keys">Стрелки или WASD — идти<br>E — ластик<br>Мышью и пальцем: нажми на клетку</p>
+    </aside>
+  </main>
+
+  <main id="bank" class="bank" hidden>
+    <header>
+      <button id="bank-back" class="plain" type="button">К обложке</button>
+      <h1>Сборник задач</h1>
+      <div class="bank-filters">
+        <label>Класс <select id="bank-grade"></select></label>
+        <label>Уровень <select id="bank-level"></select></label>
+        <label>Тип <select id="bank-kind"><option value="">Все</option><option value="school">Школьная программа</option><option value="nonstandard">Нестандартные</option></select></label>
+      </div>
+    </header>
+    <ol id="bank-list"></ol>
+  </main>
+
+  <dialog id="task" class="sheet" aria-labelledby="task-topic">
+    <header><h2 id="task-topic" tabindex="-1" autofocus></h2><button id="task-close" class="plain" type="button">Отложить</button></header>
+    <p id="task-text" class="task-text"></p>
+    <p id="task-src" class="src"></p>
+    <form id="task-form" novalidate>
+      <div id="task-choices" class="choices"></div>
+      <div id="task-field">
+        <label for="task-input">Ответ</label>
+        <div class="field"><input id="task-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="primary" type="submit">Проверить</button></div>
+        <div id="task-keys" class="symbols" role="group" aria-label="Вставить знак"></div>
+        <p id="task-format" class="src"></p>
+      </div>
+    </form>
+    <p id="task-verdict" class="verdict" role="status"></p>
+    <p id="task-hint" class="note" hidden></p>
+    <div id="task-solution" class="note" hidden></div>
+    <footer>
+      <button id="task-speak" class="plain" type="button" hidden>Прочитать вслух</button>
+      <button id="task-ask" class="plain" type="button"></button>
+      <button id="task-give-up" class="plain" type="button" hidden>Показать решение</button>
+      <button id="task-next" class="primary" type="button" hidden></button>
+    </footer>
+  </dialog>
+
+  <dialog id="done" class="sheet done" aria-labelledby="done-title">
+    <div id="done-mark" class="mark" aria-hidden="true"></div>
+    <h2 id="done-title"></h2>
+    <p id="done-text"></p>
+    <footer>
+      <button id="done-next" class="primary" type="button"></button>
+      <button id="done-cover" class="plain" type="button">К обложке</button>
+    </footer>
+  </dialog>
+
+  <noscript><p>Для игры нужен JavaScript.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
